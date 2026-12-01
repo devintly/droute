@@ -79,6 +79,14 @@ namespace droute {
             if (!error || !published[i])
                 DeleteFileW(backups[i].c_str());
         }
+        if (error == ERROR_SUCCESS) {
+            const std::wstring srcIni = g_ourDir + L"\\droute.ini";
+            const std::wstring dstIni = targetDir + L"\\droute.ini";
+            if (GetFileAttributesW(srcIni.c_str()) != INVALID_FILE_ATTRIBUTES &&
+                GetFileAttributesW(dstIni.c_str()) == INVALID_FILE_ATTRIBUTES) {
+                CopyFileW(srcIni.c_str(), dstIni.c_str(), TRUE);
+            }
+        }
         SetLastError(error);
         return error == ERROR_SUCCESS;
     }

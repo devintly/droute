@@ -16,6 +16,7 @@ namespace Droute.Core.Installation
         public const string ProxyFileName = "version.dll";
         public const string NativeLibraryFileName = "droute.dll";
         public const string WeaveLibraryFileName = "weave_proxy.dll";
+        public const string ConfigFileName = "droute.ini";
 
         public static string GetProxyPath(string appDirectory)
             => Path.Combine(appDirectory, ProxyFileName);
@@ -25,6 +26,9 @@ namespace Droute.Core.Installation
 
         public static string GetWeaveLibraryPath(string appDirectory)
             => Path.Combine(appDirectory, WeaveLibraryFileName);
+
+        public static string GetConfigPath(string appDirectory)
+            => Path.Combine(appDirectory, ConfigFileName);
 
         /// <summary>
         /// Checks for all three patch files; does not verify their contents or runtime state
@@ -57,6 +61,21 @@ namespace Droute.Core.Installation
 
             Report(onProgress, 65, "Configuring recovery after Discord updates...");
             SquirrelHookInstaller.InstallIfAvailable(installation.RootDirectory, files.SquirrelHook, files.SquirrelConfig, onWarning);
+        }
+
+        /// <summary>Installs only the native patch in a portable directory without touching Update.exe or the registry.</summary>
+        public static void InstallPortable(string appDirectory, InstallationFiles files,
+            Action<int, string> onProgress = null, Action<string> onWarning = null)
+        {
+            if (string.IsNullOrWhiteSpace(appDirectory))
+                throw new ArgumentException("App directory is required.", nameof(appDirectory));
+
+            if (files == null)
+                throw new ArgumentNullException(nameof(files));
+
+            Directory.CreateDirectory(appDirectory);
+            Report(onProgress, 25, "Installing portable Discord patch...");
+            InstallPatch(appDirectory, files.NativeLibrary, files.WeaveLibrary, onWarning);
         }
 
         /// <summary>Installs only the native patch in an existing app directory; close discord first.</summary>
@@ -199,10 +218,13 @@ namespace Droute.Core.Installation
             string proxyPath = GetProxyPath(appDirectory);
             string libraryPath = GetNativeLibraryPath(appDirectory);
             string weavePath = GetWeaveLibraryPath(appDirectory);
+            string configPath = GetConfigPath(appDirectory);
 
             File.Delete(proxyPath);
             File.Delete(libraryPath);
             File.Delete(weavePath);
+            if (File.Exists(configPath))
+                File.Delete(configPath);
         }
     }
 }

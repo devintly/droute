@@ -23,6 +23,53 @@ namespace Droute.Installer.Classes
             DiscordInstallation installation = null, string rootDirectory = null)
             => Execute(branch, false, log, progress, installation, rootDirectory);
 
+        public static bool InstallPortable(string appDirectory, Action<MessageLevel, string> log, Action<int> progress = null)
+            => ExecutePortable(appDirectory, true, log, progress);
+
+        public static bool UninstallPortable(string appDirectory, Action<MessageLevel, string> log, Action<int> progress = null)
+            => ExecutePortable(appDirectory, false, log, progress);
+
+        private static bool ExecutePortable(string appDirectory, bool install,
+            Action<MessageLevel, string> log, Action<int> progress)
+        {
+            try
+            {
+                log(MessageLevel.Info, install
+                    ? $"Installing portable Droute to {appDirectory}."
+                    : $"Removing portable Droute from {appDirectory}.");
+                progress?.Invoke(0);
+
+                Action<int, string> onProgress = (percent, message) =>
+                {
+                    log(MessageLevel.Stage, message);
+                    progress?.Invoke(percent);
+                };
+
+                if (install)
+                {
+                    var files = InstallationFiles.FromBytes(Properties.Resources.Droute64, Properties.Resources.WeaveProxy,
+                        Properties.Resources.SquirrelHook, Properties.Resources.SquirrelConfig);
+                    Action<string> onWarning = warning => log(MessageLevel.Warning, warning);
+                    PatchInstaller.InstallPortable(appDirectory, files, onProgress, onWarning);
+                }
+                else
+                {
+                    PatchInstaller.UninstallPatch(appDirectory);
+                }
+
+                progress?.Invoke(100);
+                log(MessageLevel.Success, install
+                    ? $"Portable Droute installed to {appDirectory}."
+                    : $"Portable Droute removed from {appDirectory}.");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                log(MessageLevel.Error, ex.Message);
+                return false;
+            }
+        }
+
         private static bool Execute(DiscordBranch branch, bool install,
             Action<MessageLevel, string> log, Action<int> progress, DiscordInstallation installation, string rootDirectory = null)
         {

@@ -81,6 +81,12 @@ For a custom Discord installation, use `--path` in place of `--branch`. Select t
 .\droute.exe --uninstall --path "D:\Apps\Discord"
 ```
 
+Portable mode (place `version.dll`, `droute.dll`, `weave_proxy.dll` directly into `--path`, skip `Update.exe` patching, and store settings in `droute.ini` with optional `LogLevel=5` to disable logging):
+
+```powershell
+.\droute.exe -i --portable --path "D:\Apps\Discord\app-1.0.9271" --host 127.0.0.1 --port 1080
+```
+
 Remove Droute from Stable:
 
 ```console

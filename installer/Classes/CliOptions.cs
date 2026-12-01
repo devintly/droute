@@ -27,5 +27,8 @@ namespace Droute.Installer.Classes
 
         [Option("password", Required = false, HelpText = "Proxy password.")]
         public string Password { get; set; }
+
+        [Option("portable", Required = false, HelpText = "Skip Squirrel hook patching and store settings in droute.ini next to droute.dll instead of the registry.")]
+        public bool Portable { get; set; }
     }
 }

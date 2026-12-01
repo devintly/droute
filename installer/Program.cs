@@ -1,6 +1,7 @@
 using CommandLine;
 using CommandLine.Text;
 using Droute.Core.Discord;
+using Droute.Core.Installation;
 using Droute.Installer.Classes;
 using Droute.Installer.Forms;
 using Droute.Installer.Properties;
@@ -179,11 +180,37 @@ namespace Droute.Installer
 
             try
             {
-                bool configChanged = SaveOptionalSettings(opts);
+                if (opts.Portable)
+                {
+                    string targetDir = ResolvePortableDirectory(opts, branch);
+                    bool configChanged = SaveOptionalSettings(opts, PatchInstaller.GetConfigPath(targetDir), ensureExists: opts.Install);
+
+                    if (!opts.Install && !opts.Uninstall)
+                    {
+                        if (!configChanged)
+                        {
+                            CliLogger.WriteError("No action or proxy settings were specified.");
+                            Environment.ExitCode = 2;
+                        }
+                        else
+                        {
+                            Environment.ExitCode = 0;
+                        }
+                        return;
+                    }
+
+                    bool portableSuccess = opts.Install
+                        ? PatchActions.InstallPortable(targetDir, CliLogger.Write)
+                        : PatchActions.UninstallPortable(targetDir, CliLogger.Write);
+                    Environment.ExitCode = portableSuccess ? 0 : 1;
+                    return;
+                }
+
+                bool changed = SaveOptionalSettings(opts);
 
                 if (!opts.Install && !opts.Uninstall)
                 {
-                    if (!configChanged)
+                    if (!changed)
                     {
                         CliLogger.WriteError("No action or proxy settings were specified.");
                         Environment.ExitCode = 2;
@@ -247,44 +274,43 @@ namespace Droute.Installer
             return normalized;
         }
 
-        private static bool SaveOptionalSettings(CliOptions opts)
+        private static string ResolvePortableDirectory(CliOptions opts, DiscordBranch branch)
         {
-            if (opts.Host == null && !opts.Port.HasValue && opts.User == null && opts.Password == null)
+            if (opts.DiscordPath != null)
+                return Path.GetFullPath(opts.DiscordPath.Trim().Trim('"'));
+
+            return DiscordInstallation.Open(Droute.Core.Discord.Discord.GetRootDirectory(branch), branch).AppDirectory;
+        }
+
+        private static bool SaveOptionalSettings(CliOptions opts, string iniPath = null, bool ensureExists = false)
+        {
+            bool hasOption = opts.Host != null || opts.Port.HasValue || opts.User != null || opts.Password != null;
+            if (!hasOption && !ensureExists)
                 return false;
 
-            bool changed = false;
-            var config = new ProxySettings();
+            bool changed = hasOption;
+            var config = new ProxySettings(iniPath);
 
             if (opts.Host != null)
-            {
                 config.Host = opts.Host;
-                changed = true;
-            }
 
             if (opts.Port.HasValue)
-            {
                 config.Port = opts.Port.Value;
-                changed = true;
-            }
 
             if (opts.User != null)
-            {
                 config.User = opts.User;
-                changed = true;
-            }
 
             if (opts.Password != null)
-            {
                 config.Password = opts.Password;
-                changed = true;
-            }
 
-            if (!changed)
+            if (!changed && !(ensureExists && config.UsesIni && !File.Exists(config.IniPath)))
                 return false;
 
             config.Save();
 
-            CliLogger.WriteOk("Proxy configuration updated.");
+            CliLogger.WriteOk(config.UsesIni
+                ? $"Portable configuration written to {config.IniPath}."
+                : "Proxy configuration updated.");
             return true;
         }
     }
