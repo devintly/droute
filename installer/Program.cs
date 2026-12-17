@@ -187,7 +187,7 @@ namespace Droute.Installer
                     {
                         if (!configChanged)
                         {
-                            CliLogger.WriteError("No action or proxy settings were specified.");
+                            CliLogger.Error("No action or proxy settings were specified.");
                             Environment.ExitCode = 2;
                         }
                         else
