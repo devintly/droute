@@ -82,7 +82,7 @@ namespace Droute.Core.Installation
                 throw new ArgumentNullException(nameof(files));
 
             Directory.CreateDirectory(appDirectory);
-            Report(onProgress, 25, "Installing portable Discord patch...");
+            Stage(onProgress, 25, "Installing portable Discord patch...");
             InstallPatch(appDirectory, files.NativeLibrary, files.WeaveLibrary, onWarning);
         }
 
