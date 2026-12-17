@@ -73,6 +73,18 @@ namespace Droute.Installer.Classes
             return shortcutWarning;
         }
 
+        public static void InstallPortable(string targetDir, Action<InstallationLogLevel, string> log = null)
+        {
+            Directory.CreateDirectory(targetDir);
+            log?.Invoke(InstallationLogLevel.Stage, $"Installing portable Droute to {targetDir}...");
+            string droutePath = Path.Combine(targetDir, "droute.dll");
+            string weavePath = Path.Combine(targetDir, "weave_proxy.dll");
+            log?.Invoke(InstallationLogLevel.Step, "Extracting droute.dll...");
+            File.WriteAllBytes(droutePath, Properties.Resources.Droute64);
+            log?.Invoke(InstallationLogLevel.Step, "Extracting weave_proxy.dll...");
+            File.WriteAllBytes(weavePath, Properties.Resources.WeaveProxy);
+        }
+
         private static void InstallFiles(Action<string> info, Action<string> warn)
         {
             using (var stream = typeof(InstallationService).Assembly.GetManifestResourceStream("drun.exe"))

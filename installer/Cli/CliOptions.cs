@@ -10,6 +10,9 @@ namespace Droute.Installer.Cli
         [Option('u', "uninstall", Required = false, HelpText = "Remove the shared Droute files.")]
         public bool Uninstall { get; set; }
 
+        [Option("portable", Required = false, HelpText = "Extract droute.dll and weave_proxy.dll into --path without touching registry or AppData.")]
+        public bool Portable { get; set; }
+
         [Option("desktop-shortcut", HelpText = "Enable the desktop shortcut.")]
         public bool DesktopShortcut { get; set; }
 

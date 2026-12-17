@@ -128,6 +128,8 @@ namespace droute {
             return "WARN";
         case LogLevel::Error:
             return "ERROR";
+        case LogLevel::Off:
+            return "OFF";
         }
         return "?????";
     }
@@ -141,9 +143,14 @@ namespace droute {
 
     void Logger::Ready() { g_ready.store(true); }
     void Logger::SetLevel(LogLevel level) { g_level.store(level); }
-    bool Logger::Enabled(LogLevel level) { return level >= g_level.load(); }
+    bool Logger::Enabled(LogLevel level) {
+        const LogLevel current = g_level.load();
+        return current != LogLevel::Off && level != LogLevel::Off && level >= current;
+    }
 
     void __cdecl Logger::Receive(const weave::LogRecord* record, void*) {
+        if (g_level.load() == LogLevel::Off)
+            return;
         const FILETIME utc{static_cast<DWORD>(record->timestamp_utc_100ns),
                            static_cast<DWORD>(record->timestamp_utc_100ns >> 32)};
         FILETIME local{};
@@ -171,6 +178,8 @@ namespace droute {
     }
 
     void Logger::Write(LogLevel level, const char* file, int line, const char* fmt, ...) {
+        if (!Enabled(level))
+            return;
         ErrorScope preserve;
         const char* separator = strrchr(file, '\\');
         if (!separator)

@@ -118,6 +118,29 @@ namespace Droute.Installer.Cli
             try
             {
                 Migration.MigrateInstaller();
+                if (opts.Portable)
+                {
+                    if (!opts.Install || string.IsNullOrWhiteSpace(opts.DiscordPath))
+                    {
+                        InvalidOptions("--portable requires --install and --path.");
+                        return;
+                    }
+                    string targetDir = Path.GetFullPath(opts.DiscordPath);
+                    InstallationService.InstallPortable(targetDir, CliLogger.Write);
+                    if (proxyChanged)
+                    {
+                        var lines = new List<string> { "[droute]" };
+                        if (!string.IsNullOrEmpty(opts.Host)) lines.Add($"Host={opts.Host}");
+                        if (opts.Port.HasValue) lines.Add($"Port={opts.Port.Value}");
+                        if (!string.IsNullOrEmpty(opts.User)) lines.Add($"User={opts.User}");
+                        if (!string.IsNullOrEmpty(opts.Password)) lines.Add($"Password={opts.Password}");
+                        File.WriteAllLines(Path.Combine(targetDir, "droute.ini"), lines);
+                    }
+                    CliLogger.Write(InstallationLogLevel.Ok, "Portable installation completed!");
+                    Environment.ExitCode = 0;
+                    return;
+                }
+
                 Migration.MigrateRegistry();
 
                 if (opts.Uninstall)
