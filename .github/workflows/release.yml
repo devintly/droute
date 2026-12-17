@@ -50,7 +50,7 @@ jobs:
             throw "Packaged installer failed its CLI check: $help"
           }
           New-Item -ItemType Directory -Path release -Force | Out-Null
-          Compress-Archive -Path "$package/*" -DestinationPath release/droute.zip -Force
+          Compress-Archive -Path "$package/*" -DestinationPath release/droute-phoenix.zip -Force
           Copy-Item "dist/x64/Release/droute_64.pdb" -Destination release/droute_64.pdb
           Copy-Item "external/weave/dist/x64/Release/weave_proxy.pdb" -Destination release/weave_proxy.pdb
 
@@ -59,7 +59,7 @@ jobs:
         with:
           name: droute-build
           path: |
-            release/droute.zip
+            release/droute-phoenix.zip
             release/droute_64.pdb
             release/weave_proxy.pdb
           if-no-files-found: error
@@ -70,7 +70,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            release/droute.zip
+            release/droute-phoenix.zip
             release/droute_64.pdb
             release/weave_proxy.pdb
           fail_on_unmatched_files: true
